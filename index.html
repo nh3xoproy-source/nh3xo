@@ -25,6 +25,13 @@ button.enlace{background:none;color:var(--azul);margin-top:.5rem}
 button:disabled{opacity:.6}
 :focus-visible{outline:3px solid var(--azul);outline-offset:2px}
 #aviso{min-height:1.5rem;margin:1rem 0 0}
+h3{margin:1rem 0 .25rem;font-size:1.05rem}
+article,details{border-top:1px solid var(--linea);margin-top:1rem;padding-top:.25rem}
+summary{cursor:pointer;color:var(--azul);padding:.5rem 0}
+.fila{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.fila span{flex:1}
+.fila button{width:auto;padding:.4rem .75rem;margin-top:.25rem}
+code{font-size:1.25rem;letter-spacing:.1em;user-select:all}
 [hidden]{display:none}
 </style>
 </head>
@@ -57,8 +64,25 @@ button:disabled{opacity:.6}
 
   <section id="dentro" hidden>
     <h2 id="saludo"></h2>
-    <p id="detalle"></p>
-    <button id="salir" type="button">Cerrar sesión</button>
+    <div id="grupos"></div>
+    <details>
+      <summary>Unirme con un código</summary>
+      <form id="unirse">
+        <label for="codigo">Código de acceso</label>
+        <input id="codigo" required maxlength="10" autocomplete="off" autocapitalize="characters">
+        <button>Enviar solicitud</button>
+      </form>
+    </details>
+    <details>
+      <summary>Crear un grupo</summary>
+      <form id="crear">
+        <label for="grupo">Nombre del grupo</label>
+        <input id="grupo" required minlength="3" maxlength="60">
+        <button>Crear grupo</button>
+      </form>
+    </details>
+    <button id="actualizar" type="button">Actualizar</button>
+    <button class="enlace" id="salir" type="button">Cerrar sesión</button>
   </section>
 
   <p id="aviso" role="status"></p>
@@ -95,6 +119,8 @@ function traducir(error) {
   if (m.includes('not confirmed')) return 'Primero confirma tu correo con el enlace que te enviamos.';
   if (m.includes('not authorized')) return 'Todavía no podemos enviar correos a esa dirección.';
   if (m.includes('rate limit')) return 'Demasiados intentos. Espera una hora y vuelve a probar.';
+  if (m.includes('no autorizado')) return 'Tu cuenta no tiene permiso para hacer eso.';
+  if (m.includes('código no válido')) return 'Ese código no es válido.';
   return 'No se pudo completar: ' + error.message;
 }
 
@@ -117,18 +143,93 @@ $('formulario').onsubmit = async e => {
   $('enviar').disabled = false;
 };
 
-async function mostrar(sesion) {
-  $('acceso').hidden = !!sesion;
-  $('dentro').hidden = !sesion;
-  if (!sesion) return;
-  $('clave').value = '';
-  decir('');
-  const { data, error } = await db.from('perfiles').select('nombre').eq('id', sesion.user.id).single();
-  $('saludo').textContent = error ? 'Sesión iniciada' : 'Hola, ' + (data.nombre || 'estudiante');
-  $('detalle').textContent = error
-    ? 'No se pudo leer tu perfil: ' + error.message
-    : 'Tu perfil se leyó correctamente. Los grupos llegan en la siguiente etapa.';
+let yo = null;
+function nodo(tipo, texto, clase) {
+  const n = document.createElement(tipo);
+  if (texto) n.textContent = texto;
+  if (clase) n.className = clase;
+  return n;
 }
+function boton(texto, accion) {
+  const b = nodo('button', texto);
+  b.type = 'button';
+  b.onclick = accion;
+  return b;
+}
+async function llamar(funcion, datos, exito) {
+  decir('Un momento…');
+  const { error } = await db.rpc(funcion, datos);
+  if (error) { decir(traducir(error)); return false; }
+  await cargar();
+  decir(exito);
+  return true;
+}
+
+async function cargar() {
+  const quien = yo;
+  const [g, m, p] = await Promise.all([
+    db.from('grupos').select('id,nombre').order('creado_en'),
+    db.from('miembros').select('grupo_id,usuario_id,rol,estado'),
+    db.from('perfiles').select('id,nombre')]);
+  const error = g.error || m.error || p.error;
+  if (error) return decir(traducir(error));
+  if (quien !== yo) return;
+  const nombres = new Map(p.data.map(x => [x.id, x.nombre || 'Sin nombre']));
+  $('saludo').textContent = 'Hola, ' + (nombres.get(quien) || 'estudiante');
+  const lista = [];
+  for (const grupo of g.data) {
+    const gente = m.data.filter(x => x.grupo_id === grupo.id);
+    const admin = gente.some(x => x.usuario_id === quien && x.rol === 'admin');
+    const caja = nodo('article');
+    caja.append(nodo('h3', grupo.nombre));
+    if (admin) {
+      const { data } = await db.rpc('ver_codigo', { p_grupo: grupo.id });
+      const linea = nodo('p', 'Código: ');
+      linea.append(nodo('code', data || '—'));
+      caja.append(linea);
+    }
+    for (const x of gente) {
+      const pendiente = x.estado === 'pendiente';
+      const fila = nodo('div', '', 'fila');
+      const persona = nombres.get(x.usuario_id) || 'Sin nombre';
+      fila.append(nodo('span', persona +
+        (x.rol === 'admin' ? ' (admin)' : pendiente ? ' (pide entrar)' : '')));
+      const datos = { p_grupo: grupo.id, p_usuario: x.usuario_id };
+      if (admin && pendiente) fila.append(boton('Aprobar', () => llamar('aprobar', datos, 'Solicitud aprobada.')));
+      if (admin && x.rol !== 'admin') fila.append(boton(pendiente ? 'Rechazar' : 'Quitar', () => {
+        if (confirm('¿Seguro que quieres quitar a ' + persona + '?')) llamar('quitar', datos, 'Listo.');
+      }));
+      caja.append(fila);
+    }
+    lista.push(caja);
+  }
+  if (m.data.some(x => x.usuario_id === quien && x.estado === 'pendiente'))
+    lista.push(nodo('p', 'Tienes una solicitud esperando la aprobación del administrador.'));
+  if (!lista.length) lista.push(nodo('p', 'Todavía no estás en ningún grupo.'));
+  if (quien === yo) $('grupos').replaceChildren(...lista);
+}
+
+function mostrar(sesion) {
+  const id = sesion ? sesion.user.id : null;
+  $('acceso').hidden = !!id;
+  $('dentro').hidden = !id;
+  if (id === yo) return;
+  yo = id;
+  $('grupos').replaceChildren();
+  $('saludo').textContent = '';
+  decir('');
+  if (id) { $('clave').value = ''; cargar(); }
+}
+
+$('unirse').onsubmit = async e => {
+  e.preventDefault();
+  if (await llamar('solicitar_ingreso', { p_codigo: $('codigo').value }, 'Solicitud enviada.')) e.target.reset();
+};
+$('crear').onsubmit = async e => {
+  e.preventDefault();
+  if (await llamar('crear_grupo', { p_nombre: $('grupo').value }, 'Grupo creado.')) e.target.reset();
+};
+$('actualizar').onclick = cargar;
 
 // setTimeout evita que la consulta del perfil bloquee el aviso de sesión
 db.auth.onAuthStateChange((_, sesion) => setTimeout(() => mostrar(sesion), 0));
