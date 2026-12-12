@@ -32,6 +32,8 @@ summary{cursor:pointer;color:var(--azul);padding:.5rem 0}
 .fila span{flex:1}
 .fila button{width:auto;padding:.4rem .75rem;margin-top:.25rem}
 code{font-size:1.25rem;letter-spacing:.1em;user-select:all}
+select{width:100%;font:inherit;padding:.75rem;border-radius:.6rem;border:1px solid var(--linea);background:var(--caja);color:inherit}
+.fila span{min-width:0;overflow-wrap:anywhere}
 [hidden]{display:none}
 </style>
 </head>
@@ -121,6 +123,8 @@ function traducir(error) {
   if (m.includes('rate limit')) return 'Demasiados intentos. Espera una hora y vuelve a probar.';
   if (m.includes('no autorizado')) return 'Tu cuenta no tiene permiso para hacer eso.';
   if (m.includes('código no válido')) return 'Ese código no es válido.';
+  if (m.includes('row-level security')) return 'Tu cuenta no tiene permiso para hacer eso.';
+  if (m.includes('foreign key')) return 'La carpeta no está vacía.';
   return 'No se pudo completar: ' + error.message;
 }
 
@@ -167,11 +171,13 @@ async function llamar(funcion, datos, exito) {
 
 async function cargar() {
   const quien = yo;
-  const [g, m, p] = await Promise.all([
+  const [g, m, p, c, f] = await Promise.all([
     db.from('grupos').select('id,nombre').order('creado_en'),
     db.from('miembros').select('grupo_id,usuario_id,rol,estado'),
-    db.from('perfiles').select('id,nombre')]);
-  const error = g.error || m.error || p.error;
+    db.from('perfiles').select('id,nombre'),
+    db.from('carpetas').select('id,grupo_id,nombre,creado_por').order('nombre'),
+    db.from('archivos').select('*').order('creado_en', { ascending: false })]);
+  const error = g.error || m.error || p.error || c.error || f.error;
   if (error) return decir(traducir(error));
   if (quien !== yo) return;
   const nombres = new Map(p.data.map(x => [x.id, x.nombre || 'Sin nombre']));
@@ -201,12 +207,127 @@ async function cargar() {
       }));
       caja.append(fila);
     }
+    caja.append(documentos(grupo.id, admin,
+      c.data.filter(x => x.grupo_id === grupo.id),
+      f.data.filter(x => x.grupo_id === grupo.id)));
     lista.push(caja);
   }
   if (m.data.some(x => x.usuario_id === quien && x.estado === 'pendiente'))
     lista.push(nodo('p', 'Tienes una solicitud esperando la aprobación del administrador.'));
   if (!lista.length) lista.push(nodo('p', 'Todavía no estás en ningún grupo.'));
   if (quien === yo) $('grupos').replaceChildren(...lista);
+}
+
+// 20 MB = 20 x 1024 x 1024 bytes, el mismo límite del almacén
+const MAXIMO = 20 * 1024 * 1024;
+const TIPOS = {
+  pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
+  webp: 'image/webp', txt: 'text/plain', doc: 'application/msword',
+  xls: 'application/vnd.ms-excel', ppt: 'application/vnd.ms-powerpoint',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' };
+const tipoDe = nombre => TIPOS[nombre.split('.').pop().toLowerCase()];
+const abiertas = new Set();
+const almacen = () => db.storage.from('documentos');
+
+async function abrir(archivo, descargar) {
+  // La pestaña se abre antes de esperar, para que el teléfono no la bloquee
+  const pestana = window.open('', '_blank');
+  // El enlace caduca en 60 segundos
+  const { data, error } = await almacen().createSignedUrl(archivo.ruta, 60,
+    descargar ? { download: archivo.nombre.replace(/[&#?]/g, '_') } : undefined);
+  if (error) { if (pestana) pestana.close(); return decir(traducir(error)); }
+  if (pestana) { pestana.opener = null; pestana.location = data.signedUrl; }
+  else location.assign(data.signedUrl);
+}
+
+async function borrarArchivo(archivo) {
+  if (!confirm('¿Borrar ' + archivo.nombre + '?')) return;
+  decir('Borrando…');
+  const uno = await almacen().remove([archivo.ruta]);
+  if (uno.error) return decir(traducir(uno.error));
+  const dos = await db.from('archivos').delete().eq('id', archivo.id);
+  if (dos.error) return decir(traducir(dos.error));
+  await cargar();
+  decir('Archivo borrado.');
+}
+
+async function subir(grupo, carpeta, archivo) {
+  const tipo = tipoDe(archivo.name);
+  if (!tipo) return decir('Ese tipo de archivo no está permitido.');
+  if (archivo.size > MAXIMO) return decir('El archivo pesa más de 20 MB.');
+  decir('Subiendo… no cierres la página.');
+  const ruta = grupo + '/' + crypto.randomUUID();
+  const uno = await almacen().upload(ruta, new Blob([archivo], { type: tipo }), { contentType: tipo });
+  if (uno.error) return decir(traducir(uno.error));
+  const dos = await db.from('archivos').insert({ grupo_id: grupo, carpeta_id: carpeta,
+    nombre: archivo.name.slice(-200), ruta, tamano: archivo.size });
+  if (dos.error) { await almacen().remove([ruta]); return decir(traducir(dos.error)); }
+  if (carpeta) abiertas.add(carpeta);
+  await cargar();
+  decir('Archivo subido.');
+}
+
+function filaArchivo(x, admin) {
+  const fila = nodo('div', '', 'fila');
+  const peso = x.tamano < 1048576 ? Math.ceil(x.tamano / 1024) + ' KB' : (x.tamano / 1048576).toFixed(1) + ' MB';
+  fila.append(nodo('span', x.nombre + ' · ' + peso));
+  if (/\.(pdf|jpe?g|png|webp|txt)$/i.test(x.nombre)) fila.append(boton('Ver', () => abrir(x, false)));
+  fila.append(boton('Descargar', () => abrir(x, true)));
+  if (admin || x.subido_por === yo) fila.append(boton('Borrar', () => borrarArchivo(x)));
+  return fila;
+}
+
+function documentos(grupo, admin, carpetas, archivos) {
+  const zona = nodo('div');
+  const destino = nodo('select');
+  destino.setAttribute('aria-label', 'Carpeta de destino');
+  destino.append(new Option('Sin carpeta', ''));
+  for (const x of archivos.filter(a => !a.carpeta_id)) zona.append(filaArchivo(x, admin));
+  for (const k of carpetas) {
+    destino.append(new Option(k.nombre, k.id));
+    const caja = nodo('details');
+    caja.open = abiertas.has(k.id);
+    caja.ontoggle = () => caja.open ? abiertas.add(k.id) : abiertas.delete(k.id);
+    const dentro = archivos.filter(a => a.carpeta_id === k.id);
+    caja.append(nodo('summary', '📁 ' + k.nombre + ' (' + dentro.length + ')'));
+    for (const x of dentro) caja.append(filaArchivo(x, admin));
+    if (!dentro.length && (admin || k.creado_por === yo)) caja.append(boton('Borrar carpeta', async () => {
+      const { error } = await db.from('carpetas').delete().eq('id', k.id);
+      if (error) return decir(traducir(error));
+      cargar();
+    }));
+    zona.append(caja);
+  }
+
+  const elegir = nodo('input');
+  elegir.type = 'file';
+  elegir.accept = Object.keys(TIPOS).map(e => '.' + e).join(',');
+  elegir.setAttribute('aria-label', 'Archivo para subir');
+  const enviar = boton('Subir archivo', async () => {
+    if (!elegir.files[0]) return decir('Primero elige un archivo.');
+    enviar.disabled = true;
+    try { await subir(grupo, destino.value || null, elegir.files[0]); }
+    catch { decir('No se pudo subir. Revisa tu conexión.'); }
+    enviar.disabled = false;
+  });
+
+  const nombre = nodo('input');
+  nombre.maxLength = 60;
+  nombre.placeholder = 'Nombre de carpeta nueva';
+  const crear = boton('Crear carpeta', async () => {
+    if (!nombre.value.trim()) return decir('Escribe el nombre de la carpeta.');
+    const { error } = await db.from('carpetas').insert({ grupo_id: grupo, nombre: nombre.value.trim() });
+    if (error) return decir(traducir(error));
+    await cargar();
+    decir('Carpeta creada.');
+  });
+
+  const panel = nodo('details');
+  panel.append(nodo('summary', 'Subir o crear carpeta'), elegir, destino, enviar, nombre, crear);
+  zona.append(panel);
+  return zona;
 }
 
 function mostrar(sesion) {
