@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="es" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google" content="notranslate">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://cdn.jsdelivr.net 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://rowqydtsvathmrylttmi.supabase.co">
+<title>NH3xO</title>
+<style>
+:root{--fondo:#f3f7fd;--caja:#fff;--texto:#0b2350;--suave:#52678c;--azul:#1454d8;--linea:#cbd9f0;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--fondo:#081630;--caja:#0f2247;--texto:#eef4ff;--suave:#a9bce0;--azul:#3b78f0;--linea:#27447a;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,sans-serif;background:var(--fondo);color:var(--texto)}
+main{max-width:24rem;margin:0 auto;padding:2.5rem 1.25rem}
+header{display:flex;align-items:center;gap:.75rem;margin-bottom:1.5rem}
+h1{margin:0;font-size:2rem;letter-spacing:-.02em}
+section{background:var(--caja);border:1px solid var(--linea);border-radius:1rem;padding:1.25rem}
+h2{margin:0 0 .75rem;font-size:1.25rem}
+label{display:block;margin:.75rem 0 .25rem;color:var(--suave)}
+input,button{width:100%;font:inherit;border-radius:.6rem;padding:.75rem}
+input{border:1px solid var(--linea);background:transparent;color:inherit}
+button{margin-top:1rem;border:0;background:var(--azul);color:#fff;font-weight:600;cursor:pointer}
+button.enlace{background:none;color:var(--azul);margin-top:.5rem}
+button:disabled{opacity:.6}
+:focus-visible{outline:3px solid var(--azul);outline-offset:2px}
+#aviso{min-height:1.5rem;margin:1rem 0 0}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true">
+      <path d="M22 22V7M22 22 9 33M22 22l13 11" stroke="#1454d8" stroke-width="3"/>
+      <circle cx="22" cy="22" r="9" fill="#1454d8"/>
+      <g fill="#7ba7ff"><circle cx="22" cy="7" r="5"/><circle cx="9" cy="33" r="5"/><circle cx="35" cy="33" r="5"/></g>
+    </svg>
+    <h1>NH3xO</h1>
+  </header>
+
+  <section id="acceso">
+    <h2 id="titulo">Inicia sesión</h2>
+    <form id="formulario">
+      <div id="campoNombre" hidden>
+        <label for="nombre">Nombre y apellido</label>
+        <input id="nombre" maxlength="80" autocomplete="name">
+      </div>
+      <label for="correo">Correo electrónico</label>
+      <input id="correo" type="email" required autocomplete="email">
+      <label for="clave">Contraseña</label>
+      <input id="clave" type="password" required autocomplete="current-password">
+      <button id="enviar">Entrar</button>
+    </form>
+    <button class="enlace" id="cambiar" type="button">Crear una cuenta</button>
+  </section>
+
+  <section id="dentro" hidden>
+    <h2 id="saludo"></h2>
+    <p id="detalle"></p>
+    <button id="salir" type="button">Cerrar sesión</button>
+  </section>
+
+  <p id="aviso" role="status"></p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const decir = texto => $('aviso').textContent = texto;
+if (!window.supabase) decir('No se pudo cargar la app. Revisa tu conexión y recarga.');
+
+// Clave publicable: puede verse; la protección son las reglas RLS
+const db = supabase.createClient(
+  'https://rowqydtsvathmrylttmi.supabase.co',
+  'sb_publishable_3387hKNyp4gAl2WROKGxUQ_CP9ZBGmW');
+
+let registrando = false;
+$('cambiar').onclick = () => {
+  registrando = !registrando;
+  $('campoNombre').hidden = !registrando;
+  $('nombre').required = registrando;
+  $('titulo').textContent = registrando ? 'Crea tu cuenta' : 'Inicia sesión';
+  $('enviar').textContent = registrando ? 'Crear cuenta' : 'Entrar';
+  $('cambiar').textContent = registrando ? 'Ya tengo cuenta' : 'Crear una cuenta';
+  $('clave').autocomplete = registrando ? 'new-password' : 'current-password';
+  // Mínimo de 10 caracteres: decisión nuestra, más exigente que el valor inicial de Supabase
+  if (registrando) $('clave').minLength = 10; else $('clave').removeAttribute('minlength');
+  decir('');
+};
+
+function traducir(error) {
+  const m = error.message.toLowerCase();
+  if (m.includes('invalid login')) return 'Correo o contraseña incorrectos.';
+  if (m.includes('not confirmed')) return 'Primero confirma tu correo con el enlace que te enviamos.';
+  if (m.includes('not authorized')) return 'Todavía no podemos enviar correos a esa dirección.';
+  if (m.includes('rate limit')) return 'Demasiados intentos. Espera una hora y vuelve a probar.';
+  return 'No se pudo completar: ' + error.message;
+}
+
+$('formulario').onsubmit = async e => {
+  e.preventDefault();
+  $('enviar').disabled = true;
+  decir('Un momento…');
+  const email = $('correo').value.trim(), password = $('clave').value;
+  try {
+    const { error } = registrando
+      ? await db.auth.signUp({ email, password, options: {
+          data: { nombre: $('nombre').value.trim() },
+          emailRedirectTo: location.origin + location.pathname } })
+      : await db.auth.signInWithPassword({ email, password });
+    if (error) decir(traducir(error));
+    else decir(registrando ? 'Si el correo es nuevo, recibirás un enlace para confirmarlo.' : '');
+  } catch {
+    decir('No hay conexión con el servidor.');
+  }
+  $('enviar').disabled = false;
+};
+
+async function mostrar(sesion) {
+  $('acceso').hidden = !!sesion;
+  $('dentro').hidden = !sesion;
+  if (!sesion) return;
+  $('clave').value = '';
+  decir('');
+  const { data, error } = await db.from('perfiles').select('nombre').eq('id', sesion.user.id).single();
+  $('saludo').textContent = error ? 'Sesión iniciada' : 'Hola, ' + (data.nombre || 'estudiante');
+  $('detalle').textContent = error
+    ? 'No se pudo leer tu perfil: ' + error.message
+    : 'Tu perfil se leyó correctamente. Los grupos llegan en la siguiente etapa.';
+}
+
+// setTimeout evita que la consulta del perfil bloquee el aviso de sesión
+db.auth.onAuthStateChange((_, sesion) => setTimeout(() => mostrar(sesion), 0));
+$('salir').onclick = () => db.auth.signOut();
+</script>
+</body>
+</html>
