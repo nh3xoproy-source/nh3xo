@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="google" content="notranslate">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://cdn.jsdelivr.net 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://rowqydtsvathmrylttmi.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://cdn.jsdelivr.net 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://rowqydtsvathmrylttmi.supabase.co https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/">
 <title>NH3xO</title>
 <style>
 :root{--fondo:#f3f7fd;--caja:#fff;--texto:#0b2350;--suave:#52678c;--azul:#1454d8;--linea:#cbd9f0;color-scheme:light}
@@ -34,6 +34,11 @@ summary{cursor:pointer;color:var(--azul);padding:.5rem 0}
 code{font-size:1.25rem;letter-spacing:.1em;user-select:all}
 select{width:100%;font:inherit;padding:.75rem;border-radius:.6rem;border:1px solid var(--linea);background:var(--caja);color:inherit}
 .fila span{min-width:0;overflow-wrap:anywhere}
+.fila.archivo span{flex-basis:100%}
+#visor{position:fixed;inset:0;overflow:auto;background:var(--fondo);padding:0 .5rem 1rem}
+#visor header{position:sticky;top:0;background:var(--fondo);margin:0;padding:.5rem 0}
+#visor header button{margin:0}
+#paginas canvas{display:block;width:100%;margin-bottom:.5rem;background:#fff}
 [hidden]{display:none}
 </style>
 </head>
@@ -90,6 +95,14 @@ select{width:100%;font:inherit;padding:.75rem;border-radius:.6rem;border:1px sol
   <p id="aviso" role="status"></p>
 </main>
 
+<div id="visor" hidden>
+  <header><button id="cerrar" type="button">Cerrar documento</button></header>
+  <p id="estado" role="status"></p>
+  <div id="paginas"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -231,12 +244,67 @@ const tipoDe = nombre => TIPOS[nombre.split('.').pop().toLowerCase()];
 const abiertas = new Set();
 const almacen = () => db.storage.from('documentos');
 
-async function abrir(archivo, descargar) {
+let lectura = 0;
+function cerrarVisor() {
+  lectura++;
+  $('visor').hidden = true;
+  $('paginas').replaceChildren();
+}
+$('cerrar').onclick = cerrarVisor;
+
+async function verPdf(archivo) {
+  const turno = ++lectura;
+  $('paginas').replaceChildren();
+  $('visor').hidden = false;
+  $('estado').textContent = 'Abriendo ' + archivo.nombre + '…';
+  try {
+    const { data, error } = await almacen().download(archivo.ruta);
+    if (error) throw error;
+    const base = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/';
+    // isEvalSupported: false evita que un PDF malicioso ejecute código (CVE-2024-4367)
+    const pdf = await pdfjsLib.getDocument({ data: await data.arrayBuffer(), isEvalSupported: false,
+      cMapUrl: base + 'cmaps/', cMapPacked: true, standardFontDataUrl: base + 'standard_fonts/' }).promise;
+    // Máximo 30 páginas, decisión nuestra para no agotar la memoria del teléfono
+    const total = Math.min(pdf.numPages, 30);
+    for (let n = 1; n <= total && turno === lectura; n++) {
+      const pagina = await pdf.getPage(n);
+      const ancho = $('paginas').clientWidth * Math.min(window.devicePixelRatio || 1, 2);
+      const vista = pagina.getViewport({ scale: ancho / pagina.getViewport({ scale: 1 }).width });
+      const lienzo = document.createElement('canvas');
+      lienzo.width = vista.width;
+      lienzo.height = vista.height;
+      await pagina.render({ canvasContext: lienzo.getContext('2d'), viewport: vista }).promise;
+      if (turno !== lectura) return;
+      $('paginas').append(lienzo);
+      $('estado').textContent = 'Página ' + n + ' de ' + pdf.numPages;
+    }
+    if (pdf.numPages > total && turno === lectura)
+      $('estado').textContent = 'Se muestran 30 páginas de ' + pdf.numPages + '. Descárgalo para ver el resto.';
+  } catch {
+    if (turno === lectura) $('estado').textContent = 'No se pudo mostrar el PDF. Prueba a descargarlo.';
+  }
+}
+
+async function descargar(archivo) {
+  decir('Descargando…');
+  const { data, error } = await almacen().download(archivo.ruta);
+  if (error) return decir(traducir(error));
+  const enlace = document.createElement('a');
+  enlace.href = URL.createObjectURL(data);
+  enlace.download = archivo.nombre;
+  document.body.append(enlace);
+  enlace.click();
+  enlace.remove();
+  setTimeout(() => URL.revokeObjectURL(enlace.href), 60000);
+  decir('Revisa tus Descargas.');
+}
+
+async function abrir(archivo) {
+  if (/\.pdf$/i.test(archivo.nombre)) return verPdf(archivo);
   // La pestaña se abre antes de esperar, para que el teléfono no la bloquee
   const pestana = window.open('', '_blank');
   // El enlace caduca en 60 segundos
-  const { data, error } = await almacen().createSignedUrl(archivo.ruta, 60,
-    descargar ? { download: archivo.nombre.replace(/[&#?]/g, '_') } : undefined);
+  const { data, error } = await almacen().createSignedUrl(archivo.ruta, 60);
   if (error) { if (pestana) pestana.close(); return decir(traducir(error)); }
   if (pestana) { pestana.opener = null; pestana.location = data.signedUrl; }
   else location.assign(data.signedUrl);
@@ -270,11 +338,11 @@ async function subir(grupo, carpeta, archivo) {
 }
 
 function filaArchivo(x, admin) {
-  const fila = nodo('div', '', 'fila');
+  const fila = nodo('div', '', 'fila archivo');
   const peso = x.tamano < 1048576 ? Math.ceil(x.tamano / 1024) + ' KB' : (x.tamano / 1048576).toFixed(1) + ' MB';
   fila.append(nodo('span', x.nombre + ' · ' + peso));
-  if (/\.(pdf|jpe?g|png|webp|txt)$/i.test(x.nombre)) fila.append(boton('Ver', () => abrir(x, false)));
-  fila.append(boton('Descargar', () => abrir(x, true)));
+  if (/\.(pdf|jpe?g|png|webp|txt)$/i.test(x.nombre)) fila.append(boton('Ver', () => abrir(x)));
+  fila.append(boton('Descargar', () => descargar(x)));
   if (admin || x.subido_por === yo) fila.append(boton('Borrar', () => borrarArchivo(x)));
   return fila;
 }
@@ -336,6 +404,7 @@ function mostrar(sesion) {
   $('dentro').hidden = !id;
   if (id === yo) return;
   yo = id;
+  cerrarVisor();
   $('grupos').replaceChildren();
   $('saludo').textContent = '';
   decir('');
