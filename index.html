@@ -335,6 +335,97 @@ async function subir(grupo, carpeta, archivo) {
   if (carpeta) abiertas.add(carpeta);
   await cargar();
   decir('Archivo subido.');
+  return true;
+}
+
+const escaneos = new Map(); // páginas fotografiadas de cada grupo
+
+// Reduce la foto: 1600 píxeles de lado y calidad 0,8 son decisión nuestra (legible y liviano)
+async function prepararPagina(foto) {
+  const img = await createImageBitmap(foto);
+  const escala = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const lienzo = document.createElement('canvas');
+  lienzo.width = Math.round(img.width * escala);
+  lienzo.height = Math.round(img.height * escala);
+  lienzo.getContext('2d').drawImage(img, 0, 0, lienzo.width, lienzo.height);
+  img.close();
+  const jpg = await new Promise(listo => lienzo.toBlob(listo, 'image/jpeg', 0.8));
+  return { datos: new Uint8Array(await jpg.arrayBuffer()), ancho: lienzo.width, alto: lienzo.height };
+}
+
+// PDF-INICIO
+// Arma un PDF con una foto JPEG por página
+function crearPdf(paginas) {
+  const partes = [], posiciones = [], texto = new TextEncoder();
+  let largo = 0;
+  const poner = x => { const b = typeof x === 'string' ? texto.encode(x) : x; partes.push(b); largo += b.length; };
+  const objeto = (n, cuerpo, flujo) => {
+    posiciones[n] = largo;
+    poner(n + ' 0 obj\n' + cuerpo + '\n');
+    if (flujo) { poner('stream\n'); poner(flujo); poner('\nendstream\n'); }
+    poner('endobj\n');
+  };
+  poner('%PDF-1.4\n');
+  objeto(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  objeto(2, '<< /Type /Pages /Count ' + paginas.length + ' /Kids [' +
+    paginas.map((_, i) => (3 + i * 3) + ' 0 R').join(' ') + '] >>');
+  paginas.forEach((p, i) => {
+    const n = 3 + i * 3;
+    // 595 puntos es el ancho de una hoja A4 (210 mm a 72 puntos por pulgada)
+    const alto = Math.round(595 * p.alto / p.ancho);
+    const dibujo = 'q 595 0 0 ' + alto + ' 0 0 cm /F Do Q';
+    objeto(n, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 ' + alto + '] /Resources << /XObject << /F ' +
+      (n + 2) + ' 0 R >> >> /Contents ' + (n + 1) + ' 0 R >>');
+    objeto(n + 1, '<< /Length ' + dibujo.length + ' >>', dibujo);
+    objeto(n + 2, '<< /Type /XObject /Subtype /Image /Width ' + p.ancho + ' /Height ' + p.alto +
+      ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + p.datos.length + ' >>', p.datos);
+  });
+  const indice = largo, total = posiciones.length;
+  poner('xref\n0 ' + total + '\n0000000000 65535 f \n');
+  for (let n = 1; n < total; n++) poner(String(posiciones[n]).padStart(10, '0') + ' 00000 n \n');
+  poner('trailer\n<< /Size ' + total + ' /Root 1 0 R >>\nstartxref\n' + indice + '\n%%EOF');
+  return new Blob(partes, { type: 'application/pdf' });
+}
+// PDF-FIN
+
+function escaner(grupo, destino) {
+  const zona = nodo('div');
+  const hojas = escaneos.get(grupo) || [];
+  escaneos.set(grupo, hojas);
+  const cuenta = nodo('p');
+  const contar = () => cuenta.textContent = 'Páginas fotografiadas: ' + hojas.length;
+  contar();
+  const camara = nodo('input');
+  camara.type = 'file';
+  camara.accept = 'image/*';
+  camara.setAttribute('capture', 'environment');
+  camara.setAttribute('aria-label', 'Fotografiar una página');
+  camara.onchange = async () => {
+    if (!camara.files[0]) return;
+    // Máximo 20 páginas, decisión nuestra para cuidar la memoria del teléfono
+    if (hojas.length >= 20) return decir('Máximo 20 páginas por documento.');
+    decir('Procesando la foto…');
+    try { hojas.push(await prepararPagina(camara.files[0])); contar(); decir('Página añadida.'); }
+    catch { decir('No se pudo leer la foto.'); }
+    camara.value = '';
+  };
+  const nombre = nodo('input');
+  nombre.maxLength = 100;
+  nombre.placeholder = 'Nombre del documento';
+  const crear = boton('Crear PDF y subir', async () => {
+    if (!hojas.length) return decir('Primero fotografía una página.');
+    crear.disabled = true;
+    const titulo = (nombre.value.trim() || 'Escaneo ' + new Date().toISOString().slice(0, 10)) + '.pdf';
+    try {
+      const pdf = new File([crearPdf(hojas)], titulo, { type: 'application/pdf' });
+      escaneos.delete(grupo);
+      if (!await subir(grupo, destino.value || null, pdf)) escaneos.set(grupo, hojas);
+    } catch { escaneos.set(grupo, hojas); decir('No se pudo subir. Revisa tu conexión.'); }
+    crear.disabled = false;
+  });
+  const quitar = boton('Quitar última página', () => { hojas.pop(); contar(); });
+  zona.append(nodo('h3', 'Escanear a PDF'), camara, cuenta, nombre, crear, quitar);
+  return zona;
 }
 
 function filaArchivo(x, admin) {
@@ -393,7 +484,7 @@ function documentos(grupo, admin, carpetas, archivos) {
   });
 
   const panel = nodo('details');
-  panel.append(nodo('summary', 'Subir o crear carpeta'), elegir, destino, enviar, nombre, crear);
+  panel.append(nodo('summary', 'Subir, escanear o crear carpeta'), nodo('p', 'Carpeta de destino:'), destino, elegir, enviar, escaner(grupo, destino), nodo('h3', 'Carpeta nueva'), nombre, crear);
   zona.append(panel);
   return zona;
 }
@@ -404,6 +495,7 @@ function mostrar(sesion) {
   $('dentro').hidden = !id;
   if (id === yo) return;
   yo = id;
+  escaneos.clear();
   cerrarVisor();
   $('grupos').replaceChildren();
   $('saludo').textContent = '';
