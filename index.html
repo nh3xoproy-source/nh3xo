@@ -71,6 +71,16 @@ select{width:100%;font:inherit;padding:.75rem;border-radius:.6rem;border:1px sol
       <button id="enviar">Entrar</button>
     </form>
     <button class="enlace" id="cambiar" type="button">Crear una cuenta</button>
+    <button class="enlace" id="olvide" type="button">Olvidé mi contraseña</button>
+  </section>
+
+  <section id="nueva" hidden>
+    <h2>Pon tu nueva contraseña</h2>
+    <form id="cambiarClave">
+      <label for="clave2">Nueva contraseña (10 caracteres o más)</label>
+      <input id="clave2" type="password" required minlength="10" autocomplete="new-password">
+      <button>Guardar contraseña</button>
+    </form>
   </section>
 
   <section id="dentro" hidden>
@@ -114,6 +124,9 @@ const decir = texto => $('aviso').textContent = texto;
 if (!window.supabase) decir('No se pudo cargar la app. Revisa tu conexión y recarga.');
 
 // Clave publicable: puede verse; la protección son las reglas RLS
+// Se lee antes de crear el cliente, que luego limpia la dirección
+let recuperando = location.hash.includes('type=recovery');
+if (location.hash.includes('error_description')) decir('El enlace caducó o ya se usó. Pide uno nuevo.');
 const db = supabase.createClient(
   'https://rowqydtsvathmrylttmi.supabase.co',
   'sb_publishable_3387hKNyp4gAl2WROKGxUQ_CP9ZBGmW');
@@ -121,6 +134,7 @@ const db = supabase.createClient(
 let registrando = false;
 $('cambiar').onclick = () => {
   registrando = !registrando;
+  $('olvide').hidden = registrando;
   $('campoNombre').hidden = !registrando;
   $('nombre').required = registrando;
   $('titulo').textContent = registrando ? 'Crea tu cuenta' : 'Inicia sesión';
@@ -512,6 +526,8 @@ async function eliminarGrupo(grupo) {
 
 function mostrar(sesion) {
   const id = sesion ? sesion.user.id : null;
+  $('nueva').hidden = !(id && recuperando);
+  if (id && recuperando) { $('acceso').hidden = $('dentro').hidden = true; return; }
   $('acceso').hidden = !!id;
   $('dentro').hidden = !id;
   if (id === yo) return;
@@ -535,7 +551,31 @@ $('crear').onsubmit = async e => {
 $('actualizar').onclick = cargar;
 
 // setTimeout evita que la consulta del perfil bloquee el aviso de sesión
-db.auth.onAuthStateChange((_, sesion) => setTimeout(() => mostrar(sesion), 0));
+db.auth.onAuthStateChange((evento, sesion) => {
+  if (evento === 'PASSWORD_RECOVERY') recuperando = true;
+  setTimeout(() => mostrar(sesion), 0);
+});
+
+$('olvide').onclick = async () => {
+  const email = $('correo').value.trim();
+  if (!email) return decir('Escribe tu correo arriba y vuelve a tocar el botón.');
+  $('olvide').disabled = true;
+  const { error } = await db.auth.resetPasswordForEmail(email,
+    { redirectTo: location.origin + location.pathname });
+  decir(error ? traducir(error) : 'Si ese correo tiene cuenta, recibirás un enlace.');
+  $('olvide').disabled = false;
+};
+
+$('cambiarClave').onsubmit = async e => {
+  e.preventDefault();
+  const { error } = await db.auth.updateUser({ password: $('clave2').value });
+  if (error) return decir(traducir(error));
+  e.target.reset();
+  recuperando = false;
+  const { data } = await db.auth.getSession();
+  mostrar(data.session);
+  decir('Contraseña cambiada.');
+};
 $('salir').onclick = () => db.auth.signOut();
 </script>
 </body>
