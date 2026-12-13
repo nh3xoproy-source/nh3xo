@@ -12,66 +12,94 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#1454d8">
 <style>
-:root{--fondo:#f3f7fd;--caja:#fff;--texto:#0b2350;--suave:#52678c;--azul:#1454d8;--linea:#cbd9f0;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--fondo:#081630;--caja:#0f2247;--texto:#eef4ff;--suave:#a9bce0;--azul:#3b78f0;--linea:#27447a;color-scheme:dark}}
+:root{--texto:#06206f;--suave:#3f5cae;--azul:#0550f0;--linea:#cfdcff;--fondo:#eaf0ff;--brillo:linear-gradient(100deg,#2bb8ff,#0452ff 45%,#0327e0 70%,#12a8ff);color-scheme:light}
 *{box-sizing:border-box}
-body{margin:0;font:16px/1.5 system-ui,sans-serif;background:var(--fondo);color:var(--texto)}
-main{max-width:24rem;margin:0 auto;padding:2.5rem 1.25rem}
-header{display:flex;align-items:center;gap:.75rem;margin-bottom:1.5rem}
-h1{margin:0;font-size:2rem;letter-spacing:-.02em}
-section{background:var(--caja);border:1px solid var(--linea);border-radius:1rem;padding:1.25rem}
-h2{margin:0 0 .75rem;font-size:1.25rem}
-label{display:block;margin:.75rem 0 .25rem;color:var(--suave)}
-input,button{width:100%;font:inherit;border-radius:.6rem;padding:.75rem}
-input{border:1px solid var(--linea);background:transparent;color:inherit}
-button{margin-top:1rem;border:0;background:var(--azul);color:#fff;font-weight:600;cursor:pointer}
-button.enlace{background:none;color:var(--azul);margin-top:.5rem}
+body{margin:0;min-height:100vh;font:16px/1.5 system-ui,sans-serif;color:var(--texto);background:radial-gradient(circle at 0 4%,#3f86ff 0 4rem,#9cc0ff55 4.1rem 7rem,transparent 7.1rem),radial-gradient(circle at 100% 22%,#5b9bff88 0 4.5rem,transparent 4.6rem),radial-gradient(circle at 0 100%,#0a6cff 0 6rem,#8db6ff66 6.1rem 10rem,transparent 10.1rem),radial-gradient(circle at 100% 100%,#0550f0 0 5rem,#8db6ff66 5.1rem 9rem,transparent 9.1rem),var(--fondo);background-attachment:fixed}
+main{max-width:25rem;margin:0 auto;padding:1.5rem 1.1rem 5rem}
+header{text-align:center;margin-bottom:1.25rem}
+header svg{width:7.5rem;height:7.5rem;border-radius:50%;background:#ffffffaa;box-shadow:0 .6rem 1.5rem #4a7dff44,inset 0 0 1rem #fff;padding:.9rem}
+h1{margin:.4rem 0 0;font-size:2.8rem;line-height:1.1}
+header p{margin:0;letter-spacing:.15em;font-size:.85rem}
+section,article,details{background:#ffffffb3;border:1px solid #fff;border-radius:1.5rem;box-shadow:0 .5rem 1.4rem #3b6fe033}
+section{padding:1.1rem}
+article,details{margin-top:1rem;padding:.6rem 1rem}
+details details,article details{box-shadow:none;background:#f3f6ff}
+h2{margin:0 0 .9rem;font-size:1.3rem}
+h3{display:flex;align-items:center;gap:.75rem;margin:.4rem 0;font-size:1.1rem;overflow-wrap:anywhere}
+h3[data-inicial]::before{content:attr(data-inicial);flex:none;width:3.2rem;height:3.2rem;border-radius:50%;display:grid;place-items:center;background:var(--brillo);color:#fff;font-size:1.5rem}
+#saludo:not(:empty)::after{content:'Bienvenido de nuevo';display:block;font-size:.95rem;font-weight:400;color:var(--suave)}
+label{display:block;margin:.6rem 0 .25rem;color:var(--suave)}
+.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+input,select,button{width:100%;font:inherit;color:inherit;border-radius:2rem;padding:.85rem 1.1rem}
+input,select{border:1px solid var(--linea);background:#ffffffcc;margin-top:.4rem}
+.campo{position:relative}
+.campo input{padding-left:3rem;margin:0 0 .7rem}
+.campo svg{position:absolute;left:1.1rem;top:.95rem;width:1.4rem;height:1.4rem;fill:none;stroke:var(--azul);stroke-width:2}
+#ver{position:absolute;right:.4rem;top:.3rem;width:auto;margin:0;padding:.35rem .8rem;background:none;box-shadow:none;color:var(--azul);font-size:.85rem}
+#clave{padding-right:5.5rem}
+.opciones{display:flex;justify-content:space-between;align-items:center;gap:.5rem;font-size:.9rem}
+.opciones label{display:flex;align-items:center;gap:.4rem;margin:0;color:var(--texto)}
+.opciones input{width:1.2rem;height:1.2rem;margin:0;accent-color:var(--azul)}
+.opciones button{width:auto;margin:0;padding:.4rem 0;font-size:.9rem}
+button{margin-top:.8rem;border:0;background:var(--brillo);color:#fff;font-weight:700;cursor:pointer;box-shadow:0 .4rem .9rem #0550f044}
+button.enlace{background:none;box-shadow:none;color:var(--azul)}
+#enviar::after{content:' →'}
+#cambiar,#salir{background:#ffffffd9;box-shadow:0 .4rem 1rem #3b6fe033;color:var(--texto)}
 button:disabled{opacity:.6}
 :focus-visible{outline:3px solid var(--azul);outline-offset:2px}
-#aviso{min-height:1.5rem;margin:1rem 0 0}
-h3{margin:1rem 0 .25rem;font-size:1.05rem}
-article,details{border-top:1px solid var(--linea);margin-top:1rem;padding-top:.25rem}
-summary{cursor:pointer;color:var(--azul);padding:.5rem 0}
+summary{cursor:pointer;color:var(--azul);font-weight:600;padding:.5rem 0}
 .fila{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
-.fila span{flex:1}
-.fila button{width:auto;padding:.4rem .75rem;margin-top:.25rem}
-code{font-size:1.25rem;letter-spacing:.1em;user-select:all}
-select{width:100%;font:inherit;padding:.75rem;border-radius:.6rem;border:1px solid var(--linea);background:var(--caja);color:inherit}
-.fila span{min-width:0;overflow-wrap:anywhere}
+.fila span{flex:1;min-width:0;overflow-wrap:anywhere}
 .fila.archivo span{flex-basis:100%}
-#visor{position:fixed;inset:0;overflow:auto;background:var(--fondo);padding:0 .5rem 1rem}
+.fila button{width:auto;padding:.4rem .9rem;margin-top:.25rem}
+code{font-size:1.15rem;letter-spacing:.15em;user-select:all}
+#aviso{position:fixed;left:1rem;right:1rem;bottom:1rem;max-width:23rem;margin:0 auto;padding:.8rem 1rem;border-radius:1rem;background:#06206f;color:#fff;text-align:center}
+#aviso:empty{display:none}
+#visor{position:fixed;inset:0;overflow:auto;background:var(--fondo);padding:0 .5rem 1rem;z-index:2}
 #visor header{position:sticky;top:0;background:var(--fondo);margin:0;padding:.5rem 0}
 #visor header button{margin:0}
 #paginas canvas{display:block;width:100%;margin-bottom:.5rem;background:#fff}
-[hidden]{display:none}
+[hidden],.campo[hidden]{display:none}
 </style>
 </head>
 <body>
 <main>
   <header>
-    <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true">
-      <path d="M22 22V7M22 22 9 33M22 22l13 11" stroke="#1454d8" stroke-width="3"/>
-      <circle cx="22" cy="22" r="9" fill="#1454d8"/>
-      <g fill="#7ba7ff"><circle cx="22" cy="7" r="5"/><circle cx="9" cy="33" r="5"/><circle cx="35" cy="33" r="5"/></g>
+    <svg viewBox="0 0 80 80" aria-hidden="true">
+      <defs><radialGradient id="g" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#4fb6ff"/><stop offset=".55" stop-color="#0550f0"/><stop offset="1" stop-color="#021c9c"/></radialGradient></defs>
+      <path d="M38 17 20 54 63 59Z" fill="none" stroke="#2f8cff" stroke-width="7" stroke-linejoin="round"/>
+      <g fill="url(#g)"><circle cx="38" cy="17" r="15"/><circle cx="19" cy="54" r="17"/><circle cx="62" cy="59" r="15"/></g>
     </svg>
     <h1>NH3xO</h1>
+    <p>Conecta • Organiza • Comparte</p>
   </header>
 
   <section id="acceso">
     <h2 id="titulo">Inicia sesión</h2>
     <form id="formulario">
-      <div id="campoNombre" hidden>
-        <label for="nombre">Nombre y apellido</label>
-        <input id="nombre" maxlength="80" autocomplete="name">
+      <div id="campoNombre" class="campo" hidden>
+        <label class="oculto" for="nombre">Nombre y apellido</label>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-9 15-9 16 0"/></svg>
+        <input id="nombre" maxlength="80" autocomplete="name" placeholder="Nombre y apellido">
       </div>
-      <label for="correo">Correo electrónico</label>
-      <input id="correo" type="email" required autocomplete="email">
-      <label for="clave">Contraseña</label>
-      <input id="clave" type="password" required autocomplete="current-password">
+      <div class="campo">
+        <label class="oculto" for="correo">Correo electrónico</label>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 6l9 7 9-7"/></svg>
+        <input id="correo" type="email" required autocomplete="email" placeholder="Correo electrónico">
+      </div>
+      <div class="campo">
+        <label class="oculto" for="clave">Contraseña</label>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <input id="clave" type="password" required autocomplete="current-password" placeholder="Contraseña">
+        <button id="ver" type="button">Mostrar</button>
+      </div>
+      <div class="opciones">
+        <label><input id="recordar" type="checkbox" checked> Recordarme</label>
+        <button class="enlace" id="olvide" type="button">¿Olvidaste tu contraseña?</button>
+      </div>
       <button id="enviar">Entrar</button>
     </form>
-    <button class="enlace" id="cambiar" type="button">Crear una cuenta</button>
-    <button class="enlace" id="olvide" type="button">Olvidé mi contraseña</button>
+    <button id="cambiar" type="button">Crear una cuenta</button>
   </section>
 
   <section id="nueva" hidden>
@@ -127,9 +155,28 @@ if (!window.supabase) decir('No se pudo cargar la app. Revisa tu conexión y rec
 // Se lee antes de crear el cliente, que luego limpia la dirección
 let recuperando = location.hash.includes('type=recovery');
 if (location.hash.includes('error_description')) decir('El enlace caducó o ya se usó. Pide uno nuevo.');
+// Sin "Recordarme", la sesión se guarda solo hasta cerrar la app
+const guardado = {
+  getItem: k => sessionStorage.getItem(k) ?? localStorage.getItem(k),
+  setItem: (k, v) => {
+    const [usar, limpiar] = $('recordar').checked ? [localStorage, sessionStorage] : [sessionStorage, localStorage];
+    limpiar.removeItem(k);
+    usar.setItem(k, v);
+  },
+  removeItem: k => { localStorage.removeItem(k); sessionStorage.removeItem(k); }
+};
+$('recordar').checked = !Object.keys(sessionStorage).some(k => k.startsWith('sb-'));
+$('recordar').onchange = () => localStorage.setItem('recordar', $('recordar').checked ? 'si' : 'no');
+if (localStorage.getItem('recordar') === 'no') $('recordar').checked = false;
+$('ver').onclick = () => {
+  const oculta = $('clave').type === 'password';
+  $('clave').type = oculta ? 'text' : 'password';
+  $('ver').textContent = oculta ? 'Ocultar' : 'Mostrar';
+};
 const db = supabase.createClient(
   'https://rowqydtsvathmrylttmi.supabase.co',
-  'sb_publishable_3387hKNyp4gAl2WROKGxUQ_CP9ZBGmW');
+  'sb_publishable_3387hKNyp4gAl2WROKGxUQ_CP9ZBGmW',
+  { auth: { storage: guardado } });
 
 let registrando = false;
 $('cambiar').onclick = () => {
@@ -218,7 +265,9 @@ async function cargar() {
     const gente = m.data.filter(x => x.grupo_id === grupo.id);
     const admin = gente.some(x => x.usuario_id === quien && x.rol === 'admin');
     const caja = nodo('article');
-    caja.append(nodo('h3', grupo.nombre));
+    const titulo = nodo('h3', grupo.nombre);
+    titulo.setAttribute('data-inicial', grupo.nombre.charAt(0).toUpperCase());
+    caja.append(titulo);
     if (admin) {
       const { data } = await db.rpc('ver_codigo', { p_grupo: grupo.id });
       const linea = nodo('p', 'Código: ');
