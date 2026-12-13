@@ -227,6 +227,7 @@ async function cargar() {
     caja.append(documentos(grupo.id, admin,
       c.data.filter(x => x.grupo_id === grupo.id),
       f.data.filter(x => x.grupo_id === grupo.id)));
+    if (admin) caja.append(boton('Eliminar grupo', () => eliminarGrupo(grupo)));
     lista.push(caja);
   }
   if (m.data.some(x => x.usuario_id === quien && x.estado === 'pendiente'))
@@ -491,6 +492,22 @@ function documentos(grupo, admin, carpetas, archivos) {
   panel.append(nodo('summary', 'Subir, escanear o crear carpeta'), nodo('p', 'Carpeta de destino:'), destino, elegir, enviar, escaner(grupo, destino), nodo('h3', 'Carpeta nueva'), nombre, crear);
   zona.append(panel);
   return zona;
+}
+
+async function eliminarGrupo(grupo) {
+  const escrito = prompt('Se borrarán sus archivos, carpetas y miembros. No se puede deshacer.\nPara confirmar, escribe ELIMINAR');
+  if (escrito !== 'ELIMINAR') return decir('No se eliminó nada.');
+  decir('Eliminando…');
+  // Primero los archivos del almacén, de 100 en 100; después el grupo
+  while (true) {
+    const { data, error } = await almacen().list(grupo.id, { limit: 100 });
+    if (error) return decir(traducir(error));
+    if (!data.length) break;
+    const borrado = await almacen().remove(data.map(x => grupo.id + '/' + x.name));
+    if (borrado.error) return decir(traducir(borrado.error));
+    if (!borrado.data.length) return decir('No se pudieron borrar los archivos.');
+  }
+  await llamar('borrar_grupo', { p_grupo: grupo.id }, 'Grupo eliminado.');
 }
 
 function mostrar(sesion) {
