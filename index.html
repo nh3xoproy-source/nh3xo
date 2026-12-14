@@ -273,6 +273,7 @@ async function cargar() {
       const linea = nodo('p', 'Código: ');
       linea.append(nodo('code', data || '—'));
       caja.append(linea);
+      if (data) caja.append(boton('✉️ Invitar por correo', () => invitar(grupo.nombre, data)));
     }
     for (const x of gente) {
       const pendiente = x.estado === 'pendiente';
@@ -555,6 +556,17 @@ function documentos(grupo, admin, carpetas, archivos) {
   panel.append(nodo('summary', 'Subir, escanear o crear carpeta'), nodo('p', 'Carpeta de destino:'), destino, elegir, enviar, escaner(grupo, destino), nodo('h3', 'Carpeta nueva'), nombre, crear);
   zona.append(panel);
   return zona;
+}
+
+// Abre la app de correo con el mensaje escrito; tú eliges a quién y lo envías
+function invitar(grupo, codigo) {
+  const texto = 'Te invito al grupo "' + grupo + '" en NH3xO.\n\n' +
+    '1. Abre ' + location.origin + location.pathname + '\n' +
+    '2. Crea tu cuenta y confirma tu correo.\n' +
+    '3. Toca "Unirme con un código" y escribe: ' + codigo + '\n\n' +
+    'Después aprobaré tu solicitud. No compartas este código.';
+  location.href = 'mailto:?subject=' + encodeURIComponent('Invitación a NH3xO') +
+    '&body=' + encodeURIComponent(texto);
 }
 
 async function eliminarGrupo(grupo) {
