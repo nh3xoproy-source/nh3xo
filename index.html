@@ -148,7 +148,13 @@ code{font-size:1.15rem;letter-spacing:.15em;user-select:all}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-const decir = texto => $('aviso').textContent = texto;
+let reloj;
+// Los avisos se borran a los 6 segundos; los de "en curso" (terminan en …) se quedan
+const decir = texto => {
+  clearTimeout(reloj);
+  $('aviso').textContent = texto;
+  if (!texto.includes('…')) reloj = setTimeout(() => $('aviso').textContent = '', 6000);
+};
 if (!window.supabase) decir('No se pudo cargar la app. Revisa tu conexión y recarga.');
 
 // Clave publicable: puede verse; la protección son las reglas RLS
@@ -274,6 +280,10 @@ async function cargar() {
       linea.append(nodo('code', data || '—'));
       caja.append(linea);
       if (data) caja.append(boton('✉️ Invitar por correo', () => invitar(grupo.nombre, data)));
+      caja.append(boton('Cambiar código', () => {
+        if (confirm('El código actual dejará de funcionar. ¿Cambiarlo?'))
+          llamar('cambiar_codigo', { p_grupo: grupo.id }, 'Código cambiado.');
+      }));
     }
     for (const x of gente) {
       const pendiente = x.estado === 'pendiente';
