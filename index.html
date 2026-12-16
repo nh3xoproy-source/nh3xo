@@ -15,7 +15,7 @@
 :root{--texto:#06206f;--suave:#3f5cae;--azul:#0550f0;--linea:#cfdcff;--fondo:#eaf0ff;--brillo:linear-gradient(100deg,#2bb8ff,#0452ff 45%,#0327e0 70%,#12a8ff);color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;font:16px/1.5 system-ui,sans-serif;color:var(--texto);background:radial-gradient(circle at 0 4%,#3f86ff 0 4rem,#9cc0ff55 4.1rem 7rem,transparent 7.1rem),radial-gradient(circle at 100% 22%,#5b9bff88 0 4.5rem,transparent 4.6rem),radial-gradient(circle at 0 100%,#0a6cff 0 6rem,#8db6ff66 6.1rem 10rem,transparent 10.1rem),radial-gradient(circle at 100% 100%,#0550f0 0 5rem,#8db6ff66 5.1rem 9rem,transparent 9.1rem),var(--fondo);background-attachment:fixed}
-main{max-width:25rem;margin:0 auto;padding:1.5rem 1.1rem 5rem}
+main{max-width:25rem;margin:0 auto;padding:1.5rem 1.1rem 7rem}
 header{text-align:center;margin-bottom:1.25rem}
 header svg{width:7.5rem;height:7.5rem;border-radius:50%;background:#ffffffaa;box-shadow:0 .6rem 1.5rem #4a7dff44,inset 0 0 1rem #fff;padding:.9rem}
 h1{margin:.4rem 0 0;font-size:2.8rem;line-height:1.1}
@@ -35,7 +35,7 @@ input,select{border:1px solid var(--linea);background:#ffffffcc;margin-top:.4rem
 .campo{position:relative}
 .campo input{padding-left:3rem;margin:0 0 .7rem}
 .campo svg{position:absolute;left:1.1rem;top:.95rem;width:1.4rem;height:1.4rem;fill:none;stroke:var(--azul);stroke-width:2}
-#ver{position:absolute;right:.4rem;top:.3rem;width:auto;margin:0;padding:.35rem .8rem;background:none;box-shadow:none;color:var(--azul);font-size:.85rem}
+#ver{position:absolute;right:.4rem;top:50%;transform:translateY(-50%);width:auto;margin:0;padding:.35rem .8rem;background:none;box-shadow:none;color:var(--azul);font-size:.85rem}
 #clave{padding-right:5.5rem}
 .opciones{display:flex;justify-content:space-between;align-items:center;gap:.5rem;font-size:.9rem}
 .opciones label{display:flex;align-items:center;gap:.4rem;margin:0;color:var(--texto)}
@@ -53,13 +53,42 @@ summary{cursor:pointer;color:var(--azul);font-weight:600;padding:.5rem 0}
 .fila.archivo span{flex-basis:100%}
 .fila button{width:auto;padding:.4rem .9rem;margin-top:.25rem}
 code{font-size:1.15rem;letter-spacing:.15em;user-select:all}
-#aviso{position:fixed;left:1rem;right:1rem;bottom:1rem;max-width:23rem;margin:0 auto;padding:.8rem 1rem;border-radius:1rem;background:#06206f;color:#fff;text-align:center}
+#aviso{position:fixed;left:1rem;right:1rem;bottom:5.5rem;z-index:3;max-width:23rem;margin:0 auto;padding:.8rem 1rem;border-radius:1rem;background:#06206f;color:#fff;text-align:center}
 #aviso:empty{display:none}
 #visor{position:fixed;inset:0;overflow:auto;background:var(--fondo);padding:0 .5rem 1rem;z-index:2}
 #visor header{position:sticky;top:0;background:var(--fondo);margin:0;padding:.5rem 0}
 #visor header button{margin:0}
 #paginas canvas{display:block;width:100%;margin-bottom:.5rem;background:#fff}
-[hidden],.campo[hidden]{display:none}
+#dentro{background:none;border:0;box-shadow:none;padding:0}
+.hero{border-radius:1.6rem;padding:1.2rem;color:#fff;background:var(--brillo);box-shadow:0 .6rem 1.4rem #0550f044;margin-top:.8rem}
+.hero h3{display:block;font-size:1.3rem;margin:0 0 .3rem}
+.hero p{margin:0 0 .8rem;opacity:.92}
+.hero .fila button{flex:1;margin:0;background:#fff;color:var(--azul);box-shadow:none}
+.hero .fila button+button{background:none;border:2px solid #fff;color:#fff}
+.fila h2{flex:1;margin:.9rem 0 0}
+.tarjeta{display:flex;align-items:center;gap:.8rem;margin-top:.7rem;padding:.8rem 1rem;border-radius:1.4rem;background:#ffffffd9;color:var(--texto);text-align:left;font-weight:400;box-shadow:0 .4rem 1rem #3b6fe033}
+.tarjeta strong{display:block;font-size:1.1rem}
+.tarjeta small,article small{color:var(--suave)}
+.tarjeta>span:last-child:not(.avatar){margin-left:auto;font-size:1.6rem;color:var(--azul)}
+.avatar{flex:none;width:3.2rem;height:3.2rem;border-radius:50%;display:grid;place-items:center;background:var(--brillo);color:#fff;font-size:1.4rem;font-weight:700}
+.avatar.grande{width:5rem;height:5rem;font-size:2.2rem;margin:0 auto}
+.atras{width:auto;margin:.2rem 0;padding:.4rem 0}
+.cabecera{display:flex;align-items:center;gap:.9rem}
+.cabecera h2{margin:0}
+.chips{display:flex;gap:.5rem;overflow-x:auto;padding:.2rem 0 .4rem}
+.chip{width:auto;flex:none;margin:0;padding:.45rem 1rem;background:#ffffffd9;color:var(--texto);box-shadow:none}
+.chip.activo{background:var(--brillo);color:#fff}
+.estadisticas{display:flex;text-align:center}
+.estadisticas div{flex:1}
+.estadisticas strong{display:block;font-size:1.4rem}
+.perfil{text-align:center}
+.perfil h2{margin:.5rem 0 0}
+.rojo{color:#c0152b}
+#barra{position:fixed;left:0;right:0;bottom:0;display:flex;padding:.4rem .5rem calc(.4rem + env(safe-area-inset-bottom,0px));background:#fffffff2;box-shadow:0 -.3rem 1rem #3b6fe033;z-index:1}
+#barra button{flex:1;width:auto;margin:0;padding:.3rem;background:none;box-shadow:none;color:var(--suave);font-size:.75rem;font-weight:600;line-height:1.2}
+#barra button b{display:block;font-size:1.3rem}
+#barra button.activo{color:var(--azul)}
+[hidden],.campo[hidden],#barra[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -111,28 +140,13 @@ code{font-size:1.15rem;letter-spacing:.15em;user-select:all}
     </form>
   </section>
 
-  <section id="dentro" hidden>
-    <h2 id="saludo"></h2>
-    <div id="grupos"></div>
-    <details>
-      <summary>Unirme con un código</summary>
-      <form id="unirse">
-        <label for="codigo">Código de acceso</label>
-        <input id="codigo" required maxlength="10" autocomplete="off" autocapitalize="characters">
-        <button>Enviar solicitud</button>
-      </form>
-    </details>
-    <details>
-      <summary>Crear un grupo</summary>
-      <form id="crear">
-        <label for="grupo">Nombre del grupo</label>
-        <input id="grupo" required minlength="3" maxlength="60">
-        <button>Crear grupo</button>
-      </form>
-    </details>
-    <button id="actualizar" type="button">Actualizar</button>
-    <button class="enlace" id="salir" type="button">Cerrar sesión</button>
-  </section>
+  <section id="dentro" hidden><div id="pantalla"></div></section>
+  <nav id="barra" hidden aria-label="Secciones">
+    <button type="button" data-p="inicio"><b>🏠</b>Inicio</button>
+    <button type="button" data-p="grupos"><b>👥</b>Grupos</button>
+    <button type="button" data-p="archivos"><b>📁</b>Archivos</button>
+    <button type="button" data-p="perfil"><b>👤</b>Perfil</button>
+  </nav>
 
   <p id="aviso" role="status"></p>
 </main>
@@ -253,6 +267,12 @@ async function llamar(funcion, datos, exito) {
   return true;
 }
 
+let datos = null;             // lo último leído de Supabase
+let estado = { p: 'inicio', g: null };
+let codigos = new Map();      // código de cada grupo que administro
+let correoYo = '';
+let filtro = 'todos';
+
 async function cargar() {
   const quien = yo;
   const [g, m, p, c, f] = await Promise.all([
@@ -264,50 +284,17 @@ async function cargar() {
   const error = g.error || m.error || p.error || c.error || f.error;
   if (error) return decir(traducir(error));
   if (quien !== yo) return;
-  const nombres = new Map(p.data.map(x => [x.id, x.nombre || 'Sin nombre']));
-  $('saludo').textContent = 'Hola, ' + (nombres.get(quien) || 'estudiante');
-  const lista = [];
-  for (const grupo of g.data) {
-    const gente = m.data.filter(x => x.grupo_id === grupo.id);
-    const admin = gente.some(x => x.usuario_id === quien && x.rol === 'admin');
-    const caja = nodo('article');
-    const titulo = nodo('h3', grupo.nombre);
-    titulo.setAttribute('data-inicial', grupo.nombre.charAt(0).toUpperCase());
-    caja.append(titulo);
-    if (admin) {
-      const { data } = await db.rpc('ver_codigo', { p_grupo: grupo.id });
-      const linea = nodo('p', 'Código: ');
-      linea.append(nodo('code', data || '—'));
-      caja.append(linea);
-      if (data) caja.append(boton('✉️ Invitar por correo', () => invitar(grupo.nombre, data)));
-      caja.append(boton('Cambiar código', () => {
-        if (confirm('El código actual dejará de funcionar. ¿Cambiarlo?'))
-          llamar('cambiar_codigo', { p_grupo: grupo.id }, 'Código cambiado.');
-      }));
-    }
-    for (const x of gente) {
-      const pendiente = x.estado === 'pendiente';
-      const fila = nodo('div', '', 'fila');
-      const persona = nombres.get(x.usuario_id) || 'Sin nombre';
-      fila.append(nodo('span', persona +
-        (x.rol === 'admin' ? ' (admin)' : pendiente ? ' (pide entrar)' : '')));
-      const datos = { p_grupo: grupo.id, p_usuario: x.usuario_id };
-      if (admin && pendiente) fila.append(boton('Aprobar', () => llamar('aprobar', datos, 'Solicitud aprobada.')));
-      if (admin && x.rol !== 'admin') fila.append(boton(pendiente ? 'Rechazar' : 'Quitar', () => {
-        if (confirm('¿Seguro que quieres quitar a ' + persona + '?')) llamar('quitar', datos, 'Listo.');
-      }));
-      caja.append(fila);
-    }
-    caja.append(documentos(grupo.id, admin,
-      c.data.filter(x => x.grupo_id === grupo.id),
-      f.data.filter(x => x.grupo_id === grupo.id)));
-    if (admin) caja.append(boton('Eliminar grupo', () => eliminarGrupo(grupo)));
-    lista.push(caja);
-  }
-  if (m.data.some(x => x.usuario_id === quien && x.estado === 'pendiente'))
-    lista.push(nodo('p', 'Tienes una solicitud esperando la aprobación del administrador.'));
-  if (!lista.length) lista.push(nodo('p', 'Todavía no estás en ningún grupo.'));
-  if (quien === yo) $('grupos').replaceChildren(...lista);
+  const admins = new Set(m.data.filter(x => x.usuario_id === quien && x.rol === 'admin' && x.estado === 'aprobado').map(x => x.grupo_id));
+  const nuevos = new Map();
+  await Promise.all([...admins].map(async id => {
+    const { data } = await db.rpc('ver_codigo', { p_grupo: id });
+    nuevos.set(id, data);
+  }));
+  if (quien !== yo) return;
+  codigos = nuevos;
+  datos = { g: g.data, m: m.data, nombres: new Map(p.data.map(x => [x.id, x.nombre || 'Sin nombre'])),
+    c: c.data, f: f.data, admins };
+  pintar();
 }
 
 // 20 MB = 20 x 1024 x 1024 bytes, el mismo límite del almacén
@@ -595,31 +582,239 @@ async function eliminarGrupo(grupo) {
   await llamar('borrar_grupo', { p_grupo: grupo.id }, 'Grupo eliminado.');
 }
 
+// ---------- Pantallas ----------
+const primerNombre = () => (datos.nombres.get(yo) || 'estudiante').split(' ')[0];
+const integrantes = g => datos.m.filter(x => x.grupo_id === g.id && x.estado === 'aprobado').length;
+const archivosDe = g => datos.f.filter(x => x.grupo_id === g.id);
+const nombreGrupo = id => (datos.g.find(x => x.id === id) || {}).nombre || '';
+const esImagen = x => /\.(jpe?g|png|webp)$/i.test(x.nombre);
+// 1 MB = 1024 x 1024 bytes
+const pesar = b => b < 1048576 ? Math.ceil(b / 1024) + ' KB' : (b / 1048576).toFixed(1) + ' MB';
+
+function ir(p, g = null) {
+  estado = { p, g };
+  history.pushState(estado, '');
+  pintar();
+  window.scrollTo(0, 0);
+}
+window.onpopstate = e => { estado = e.state || { p: 'inicio', g: null }; pintar(); };
+document.querySelectorAll('#barra button').forEach(b => { b.onclick = () => ir(b.dataset.p); });
+
+function atras(texto, destino) {
+  const b = boton('← ' + texto, () => ir(destino));
+  b.className = 'enlace atras';
+  return b;
+}
+function tarjeta(g) {
+  const t = nodo('button', '', 'tarjeta');
+  t.type = 'button';
+  const info = nodo('div');
+  info.append(nodo('strong', g.nombre), nodo('small', integrantes(g) + ' integrantes · ' + archivosDe(g).length + ' archivos'));
+  t.append(nodo('span', g.nombre.charAt(0).toUpperCase(), 'avatar'), info, nodo('span', '›'));
+  t.onclick = () => ir('grupo', g.id);
+  return t;
+}
+function opcion(texto, accion, clase) {
+  const t = nodo('button', '', 'tarjeta');
+  t.type = 'button';
+  t.append(nodo('strong', texto, clase), nodo('span', '›'));
+  t.onclick = accion;
+  return t;
+}
+function cabeceraSeccion(titulo, textoEnlace, destino) {
+  const fila = nodo('div', '', 'fila');
+  const enlace = boton(textoEnlace + ' →', () => ir(destino));
+  enlace.className = 'enlace';
+  fila.append(nodo('h2', titulo), enlace);
+  return fila;
+}
+function formulario(titulo, etiqueta, ajustes, textoBoton, enviar, volver) {
+  const f = nodo('form');
+  const l = nodo('label', etiqueta);
+  const i = nodo('input');
+  Object.assign(i, ajustes);
+  l.append(i);
+  const b = nodo('button', textoBoton);
+  f.append(l, b);
+  f.onsubmit = async e => {
+    e.preventDefault();
+    b.disabled = true;
+    await enviar(i.value);
+    b.disabled = false;
+  };
+  const caja = nodo('article');
+  caja.append(nodo('h2', titulo), f);
+  return [atras(volver[0], volver[1]), caja];
+}
+
+function pInicio() {
+  const fila = nodo('div', '', 'fila');
+  fila.append(boton('Crear grupo +', () => ir('crear')), boton('Unirme', () => ir('unirme')));
+  const hero = nodo('div', '', 'hero');
+  hero.append(nodo('h3', 'Comparte tus recuerdos y documentos'),
+    nodo('p', 'Crea un grupo o únete a uno mediante un código.'), fila);
+  const salida = [nodo('h2', '¡Hola, ' + primerNombre() + '!'), nodo('p', 'Conecta • Organiza • Comparte'), hero];
+  if (datos.m.some(x => x.usuario_id === yo && x.estado === 'pendiente'))
+    salida.push(nodo('p', 'Tienes una solicitud esperando la aprobación del administrador.'));
+  salida.push(cabeceraSeccion('Mis grupos', 'Ver todos', 'grupos'));
+  if (!datos.g.length) salida.push(nodo('p', 'Todavía no estás en ningún grupo.'));
+  datos.g.slice(0, 3).forEach(g => salida.push(tarjeta(g)));
+  return salida;
+}
+
+function pGrupos() {
+  const salida = [nodo('h2', 'Mis grupos')];
+  if (!datos.g.length) salida.push(nodo('p', 'Todavía no estás en ningún grupo.'));
+  datos.g.forEach(g => salida.push(tarjeta(g)));
+  const fila = nodo('div', '', 'fila');
+  fila.append(boton('Crear grupo +', () => ir('crear')), boton('Unirme', () => ir('unirme')));
+  salida.push(fila);
+  return salida;
+}
+
+function pGrupo() {
+  const g = datos.g.find(x => x.id === estado.g);
+  if (!g) { estado = { p: 'grupos', g: null }; return pGrupos(); }
+  const admin = datos.admins.has(g.id);
+  const gente = datos.m.filter(x => x.grupo_id === g.id);
+  const salida = [atras('Mis grupos', 'grupos')];
+
+  const cab = nodo('article', '', 'cabecera');
+  const titulo = nodo('div');
+  titulo.append(nodo('h2', g.nombre), nodo('small', integrantes(g) + ' integrantes'));
+  cab.append(nodo('span', g.nombre.charAt(0).toUpperCase(), 'avatar grande'), titulo);
+  salida.push(cab);
+
+  if (admin) {
+    const caja = nodo('article');
+    const codigo = codigos.get(g.id);
+    const linea = nodo('p', 'Código: ');
+    linea.append(nodo('code', codigo || '—'));
+    caja.append(linea);
+    if (codigo) caja.append(boton('✉️ Invitar por correo', () => invitar(g.nombre, codigo)));
+    caja.append(boton('Cambiar código', () => {
+      if (confirm('El código actual dejará de funcionar. ¿Cambiarlo?'))
+        llamar('cambiar_codigo', { p_grupo: g.id }, 'Código cambiado.');
+    }));
+    salida.push(caja);
+  }
+
+  const personas = nodo('article');
+  personas.append(nodo('h3', 'Integrantes'));
+  for (const x of gente) {
+    const pendiente = x.estado === 'pendiente';
+    const fila = nodo('div', '', 'fila');
+    const persona = datos.nombres.get(x.usuario_id) || 'Sin nombre';
+    fila.append(nodo('span', persona + (x.rol === 'admin' ? ' (admin)' : pendiente ? ' (pide entrar)' : '')));
+    const dato = { p_grupo: g.id, p_usuario: x.usuario_id };
+    if (admin && pendiente) fila.append(boton('Aprobar', () => llamar('aprobar', dato, 'Solicitud aprobada.')));
+    if (admin && x.rol !== 'admin') fila.append(boton(pendiente ? 'Rechazar' : 'Quitar', () => {
+      if (confirm('¿Seguro que quieres quitar a ' + persona + '?')) llamar('quitar', dato, 'Listo.');
+    }));
+    personas.append(fila);
+  }
+  salida.push(personas);
+
+  const docs = nodo('article');
+  docs.append(nodo('h3', 'Documentos'), documentos(g.id, admin,
+    datos.c.filter(x => x.grupo_id === g.id), archivosDe(g)));
+  salida.push(docs);
+  if (admin) salida.push(boton('Eliminar grupo', () => eliminarGrupo(g)));
+  return salida;
+}
+
+function pCrear() {
+  return [...formulario('Crear grupo', 'Nombre del grupo',
+    { required: true, minLength: 3, maxLength: 60, placeholder: 'Ej. Química industrial' }, 'Crear grupo',
+    async v => { if (await llamar('crear_grupo', { p_nombre: v }, 'Grupo creado.')) ir('grupos'); }, ['Inicio', 'inicio']),
+    nodo('p', 'Los miembros que apruebes podrán subir archivos y crear carpetas.')];
+}
+
+function pUnirme() {
+  return [...formulario('Unirse a un grupo', 'Código de invitación',
+    { required: true, maxLength: 10, autocomplete: 'off', autocapitalize: 'characters', placeholder: 'Código de invitación' },
+    'Enviar solicitud',
+    async v => { if (await llamar('solicitar_ingreso', { p_codigo: v }, 'Solicitud enviada.')) ir('inicio'); }, ['Inicio', 'inicio']),
+    nodo('p', 'El administrador del grupo debe aprobar tu solicitud.')];
+}
+
+function pArchivos() {
+  const chips = nodo('div', '', 'chips');
+  for (const [k, t] of [['todos', 'Todos'], ['imagenes', 'Imágenes'], ['documentos', 'Documentos'], ['carpetas', 'Carpetas']]) {
+    const b = boton(t, () => { filtro = k; pintar(); });
+    b.className = 'chip' + (filtro === k ? ' activo' : '');
+    chips.append(b);
+  }
+  const salida = [nodo('h2', 'Archivos'), chips];
+  if (filtro === 'carpetas') {
+    for (const k of datos.c) {
+      const t = nodo('button', '', 'tarjeta');
+      t.type = 'button';
+      const info = nodo('div');
+      info.append(nodo('strong', k.nombre),
+        nodo('small', nombreGrupo(k.grupo_id) + ' · ' + datos.f.filter(a => a.carpeta_id === k.id).length + ' archivos'));
+      t.append(nodo('span', '📁', 'avatar'), info, nodo('span', '›'));
+      t.onclick = () => { abiertas.add(k.id); ir('grupo', k.grupo_id); };
+      salida.push(t);
+    }
+    if (!datos.c.length) salida.push(nodo('p', 'Todavía no hay carpetas.'));
+    return salida;
+  }
+  const lista = datos.f.filter(x => filtro === 'todos' || (filtro === 'imagenes') === esImagen(x));
+  for (const x of lista) {
+    const caja = nodo('div');
+    caja.append(nodo('small', nombreGrupo(x.grupo_id)), filaArchivo(x, datos.admins.has(x.grupo_id)));
+    salida.push(caja);
+  }
+  if (!lista.length) salida.push(nodo('p', 'No hay archivos para mostrar.'));
+  return salida;
+}
+
+function pPerfil() {
+  const nombre = datos.nombres.get(yo) || 'Estudiante';
+  const caja = nodo('article', '', 'perfil');
+  caja.append(nodo('span', nombre.charAt(0).toUpperCase(), 'avatar grande'), nodo('h2', nombre), nodo('small', correoYo));
+  const cifras = nodo('article', '', 'estadisticas');
+  for (const [valor, texto] of [[datos.g.length, 'Grupos'], [datos.f.length, 'Archivos'],
+      [pesar(datos.f.reduce((suma, x) => suma + x.tamano, 0)), 'Usados']]) {
+    const d = nodo('div');
+    d.append(nodo('strong', String(valor)), nodo('small', texto));
+    cifras.append(d);
+  }
+  return [caja, cifras, opcion('Mis grupos', () => ir('grupos')),
+    opcion('Actualizar datos', async () => { await cargar(); decir('Datos actualizados.'); }),
+    opcion('Cerrar sesión', () => db.auth.signOut(), 'rojo')];
+}
+
+const PANTALLAS = { inicio: pInicio, grupos: pGrupos, grupo: pGrupo, crear: pCrear, unirme: pUnirme, archivos: pArchivos, perfil: pPerfil };
+function pintar() {
+  if (!datos) return;
+  const activa = { grupo: 'grupos', crear: 'inicio', unirme: 'inicio' }[estado.p] || estado.p;
+  document.querySelectorAll('#barra button').forEach(b => b.classList.toggle('activo', b.dataset.p === activa));
+  $('pantalla').replaceChildren(...(PANTALLAS[estado.p] || pInicio)());
+}
+
 function mostrar(sesion) {
   const id = sesion ? sesion.user.id : null;
   $('nueva').hidden = !(id && recuperando);
-  if (id && recuperando) { $('acceso').hidden = $('dentro').hidden = true; return; }
+  if (id && recuperando) { $('acceso').hidden = $('dentro').hidden = $('barra').hidden = true; return; }
   $('acceso').hidden = !!id;
   $('dentro').hidden = !id;
+  $('barra').hidden = !id;
+  if (id) correoYo = sesion.user.email || '';
   if (id === yo) return;
   yo = id;
   escaneos.clear();
   cerrarVisor();
-  $('grupos').replaceChildren();
-  $('saludo').textContent = '';
+  datos = null;
+  estado = { p: 'inicio', g: null };
+  filtro = 'todos';
+  $('pantalla').replaceChildren();
   decir('');
   if (id) { $('clave').value = ''; cargar(); }
 }
 
-$('unirse').onsubmit = async e => {
-  e.preventDefault();
-  if (await llamar('solicitar_ingreso', { p_codigo: $('codigo').value }, 'Solicitud enviada.')) e.target.reset();
-};
-$('crear').onsubmit = async e => {
-  e.preventDefault();
-  if (await llamar('crear_grupo', { p_nombre: $('grupo').value }, 'Grupo creado.')) e.target.reset();
-};
-$('actualizar').onclick = cargar;
+
 
 // setTimeout evita que la consulta del perfil bloquee el aviso de sesión
 db.auth.onAuthStateChange((evento, sesion) => {
@@ -647,7 +842,6 @@ $('cambiarClave').onsubmit = async e => {
   mostrar(data.session);
   decir('Contraseña cambiada.');
 };
-$('salir').onclick = () => db.auth.signOut();
 </script>
 </body>
 </html>
