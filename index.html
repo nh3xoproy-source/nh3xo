@@ -86,7 +86,7 @@ code{font-size:1.15rem;letter-spacing:.15em;user-select:all}
 .rojo{color:#c0152b}
 #barra{position:fixed;left:0;right:0;bottom:0;display:flex;padding:.4rem .5rem calc(.4rem + env(safe-area-inset-bottom,0px));background:#fffffff2;box-shadow:0 -.3rem 1rem #3b6fe033;z-index:1}
 #barra button{flex:1;width:auto;margin:0;padding:.3rem;background:none;box-shadow:none;color:var(--suave);font-size:.75rem;font-weight:600;line-height:1.2}
-#barra button b{display:block;font-size:1.3rem}
+#barra svg{display:block;margin:0 auto .15rem;width:1.6rem;height:1.6rem;fill:none;stroke:#000;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #barra button.activo{color:var(--azul)}
 [hidden],.campo[hidden],#barra[hidden]{display:none}
 </style>
@@ -142,10 +142,10 @@ code{font-size:1.15rem;letter-spacing:.15em;user-select:all}
 
   <section id="dentro" hidden><div id="pantalla"></div></section>
   <nav id="barra" hidden aria-label="Secciones">
-    <button type="button" data-p="inicio"><b>🏠</b>Inicio</button>
-    <button type="button" data-p="grupos"><b>👥</b>Grupos</button>
-    <button type="button" data-p="archivos"><b>📁</b>Archivos</button>
-    <button type="button" data-p="perfil"><b>👤</b>Perfil</button>
+    <button type="button" data-p="inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8M5 10v10h14V10M10 20v-6h4v6"/></svg>Inicio</button>
+    <button type="button" data-p="grupos"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c3 0 6 1.5 6 5"/></svg>Grupos</button>
+    <button type="button" data-p="archivos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg>Archivos</button>
+    <button type="button" data-p="perfil"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 4-7 8-7s8 2 8 7"/></svg>Perfil</button>
   </nav>
 
   <p id="aviso" role="status"></p>
